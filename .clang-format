@@ -1,0 +1,17 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Empty
+ColumnLimit: 120
+NamespaceIndentation: All
+PointerAlignment: Left
+ReferenceAlignment: Left
+FixNamespaceComments: false
+SpaceInEmptyBraces: Always
+Cpp11BracedListStyle: Block
+AccessModifierOffset: -4

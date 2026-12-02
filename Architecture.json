@@ -1,0 +1,300 @@
+{
+  "model": "BoundedNativeExecution",
+  "constraint": "Monitor code is a freestanding counted artifact. Offline preparation and verification hosts are distinct processes and do not establish deployed whole-engine budget compliance.",
+  "verifier": "BuildSupport/CheckArchitecture.py",
+  "owners": [
+    {
+      "name": "Project",
+      "role": "ProjectRecords",
+      "paths": [
+        "README.md",
+        "AGENTS.md",
+        "OperatorRequirements.md",
+        "EngineeringDecisions.md",
+        "PLAN.md",
+        "Design.md",
+        "LICENSE",
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig",
+        ".clang-format"
+      ],
+      "targets": []
+    },
+    {
+      "name": "Build",
+      "role": "BuildVerification",
+      "paths": [
+        "Architecture.json",
+        "CMakeLists.txt",
+        "CMakePresets.json",
+        "BuildSupport/**",
+        ".github/**"
+      ],
+      "targets": []
+    },
+    {
+      "name": "Monitor",
+      "role": "NativeMonitor",
+      "namespace": "Execuseme::Monitor",
+      "paths": [
+        "Source/Monitor/**"
+      ],
+      "forbiddenIncludes": [
+        "Windows.h",
+        "windows.h",
+        "fstream",
+        "filesystem",
+        "thread",
+        "mutex"
+      ],
+      "allowedStandardIncludes": [
+        "atomic",
+        "cstddef",
+        "cstdint",
+        "limits"
+      ],
+      "forbiddenSymbols": [
+        "VirtualAlloc",
+        "VirtualProtect",
+        "CreateFileA",
+        "CreateFileW",
+        "fopen",
+        "freopen",
+        "fread",
+        "fwrite",
+        "socket",
+        "connect",
+        "std::filesystem",
+        "std::thread",
+        "std::mutex"
+      ],
+      "targets": [
+        {
+          "name": "ExecusemeMonitorContracts",
+          "kind": "INTERFACE",
+          "sources": [
+            "Source/Monitor/Api/Execuseme/Monitor/FragmentDescriptor.h",
+            "Source/Monitor/Api/Execuseme/Monitor/ExecutableSlot.h",
+            "Source/Monitor/Api/Execuseme/Monitor/MonitorConfiguration.h",
+            "Source/Monitor/Api/Execuseme/Monitor/RunState.h",
+            "Source/Monitor/Api/Execuseme/Monitor/EExecutionResult.h",
+            "Source/Monitor/Api/Execuseme/Monitor/EGuestRegister.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestRegisterState.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestExecutionContext.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestThreadPause.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestCallbackConfiguration.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestSlotBinding.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestSlotLayout.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestCodeFixup.h",
+            "Source/Monitor/Api/Execuseme/Monitor/EGuestControlFlow.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestInstructionMapping.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestFragmentDescriptor.h",
+            "Source/Monitor/Api/Execuseme/Monitor/GuestProgramConfiguration.h",
+            "Source/Monitor/Api/Execuseme/Monitor/EGuestExecutionResult.h"
+          ],
+          "publicIncludes": [
+            "Source/Monitor/Api"
+          ],
+          "dependencies": []
+        },
+        {
+          "name": "ExecusemeMonitorImage",
+          "kind": "CUSTOM",
+          "sources": [
+            "Source/Monitor/Monitor.s"
+          ],
+          "outputs": [
+            "Monitor/Monitor.bin",
+            "Monitor/Monitor.json"
+          ],
+          "dependencies": []
+        }
+      ]
+    },
+    {
+      "name": "Preparation",
+      "role": "BinaryPreparation",
+      "namespace": "Execuseme::Preparation",
+      "paths": [
+        "Source/Preparation/**"
+      ],
+      "targets": [
+        {
+          "name": "ExecusemePreparation",
+          "kind": "STATIC",
+          "sources": [
+            "Source/Preparation/Api/Execuseme/Preparation/HelperImage.h",
+            "Source/Preparation/HelperImage.cpp",
+            "Source/Preparation/Api/Execuseme/Preparation/GuestBlockCompiler.h",
+            "Source/Preparation/Api/Execuseme/Preparation/CompiledGuestBlock.h",
+            "Source/Preparation/GuestBlockCompiler.cpp",
+            "Source/Preparation/Api/Execuseme/Preparation/PortableExecutableImage.h",
+            "Source/Preparation/Api/Execuseme/Preparation/PortableExecutableImport.h",
+            "Source/Preparation/Api/Execuseme/Preparation/PortableExecutableTls.h",
+            "Source/Preparation/PortableExecutableImage.cpp"
+          ],
+          "publicIncludes": [
+            "Source/Preparation/Api"
+          ],
+          "dependencies": [
+            "Zydis",
+            "ExecusemeMonitorContracts"
+          ],
+          "publicDependencies": [
+            "ExecusemeMonitorContracts"
+          ]
+        },
+        {
+          "name": "ExecusemePrepareHelpers",
+          "kind": "EXECUTABLE",
+          "composition": true,
+          "sources": [
+            "Source/Preparation/Main.cpp"
+          ],
+          "dependencies": [
+            "ExecusemePreparation"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fixtures",
+      "role": "TestFixture",
+      "namespace": "Execuseme::Fixtures",
+      "paths": [
+        "Tests/Fixtures/**"
+      ],
+      "targets": [
+        {
+          "name": "ExecusemeFixtureContracts",
+          "kind": "INTERFACE",
+          "verification": true,
+          "sources": [
+            "Tests/Fixtures/Api/Execuseme/Fixtures/Workload.h",
+            "Tests/Fixtures/Api/Execuseme/Fixtures/EFragmentIndex.h"
+          ],
+          "publicIncludes": [
+            "Tests/Fixtures/Api"
+          ],
+          "dependencies": []
+        },
+        {
+          "name": "ExecusemeFixtureLibrary",
+          "kind": "SHARED",
+          "variant": "Library",
+          "verification": true,
+          "sources": [
+            "Tests/Fixtures/Helpers.cpp",
+            "Tests/Fixtures/AddressCases.s",
+            "Tests/Fixtures/OrdinaryCalls.cpp"
+          ],
+          "dependencies": [
+            "ExecusemeFixtureContracts"
+          ]
+        },
+        {
+          "name": "ExecusemeTlsFixtureLibrary",
+          "kind": "SHARED",
+          "verification": true,
+          "sources": [
+            "Tests/Fixtures/TlsCallbacks.cpp"
+          ],
+          "dependencies": []
+        },
+        {
+          "name": "ExecusemeFixtureProgram",
+          "kind": "EXECUTABLE",
+          "variant": "Program",
+          "verification": true,
+          "sources": [
+            "Tests/Fixtures/Helpers.cpp",
+            "Tests/Fixtures/NativeMain.cpp",
+            "Tests/Fixtures/AddressCases.s",
+            "Tests/Fixtures/OrdinaryCalls.cpp"
+          ],
+          "dependencies": [
+            "ExecusemeFixtureContracts"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Verification",
+      "role": "Verification",
+      "namespace": "Execuseme::Verification",
+      "paths": [
+        "Tests/Monitor/**",
+        "Tests/Preparation/**"
+      ],
+      "targets": [
+        {
+          "name": "ExecusemeMonitorTests",
+          "kind": "EXECUTABLE",
+          "verification": true,
+          "sources": [
+            "Tests/Monitor/MonitorTests.cpp",
+            "Tests/Monitor/MonitorArena.h",
+            "Tests/Monitor/MonitorAbi.s"
+          ],
+          "dependencies": [
+            "ExecusemeMonitorContracts",
+            "ExecusemeFixtureContracts",
+            "ExecusemeMonitorImage"
+          ]
+        },
+        {
+          "name": "ExecusemeGuestContextTests",
+          "kind": "EXECUTABLE",
+          "verification": true,
+          "sources": [
+            "Tests/Monitor/GuestContextTests.cpp",
+            "Tests/Monitor/GuestContextStorage.h",
+            "Tests/Monitor/GuestTranslationTests.cpp"
+          ],
+          "dependencies": [
+            "ExecusemeMonitorContracts",
+            "ExecusemeMonitorImage",
+            "ExecusemePreparation"
+          ]
+        },
+        {
+          "name": "ExecusemePreparationTests",
+          "kind": "EXECUTABLE",
+          "verification": true,
+          "sources": [
+            "Tests/Preparation/PreparationTests.cpp"
+          ],
+          "dependencies": [
+            "ExecusemePreparation",
+            "ExecusemeFixtureContracts"
+          ]
+        }
+      ]
+    }
+  ],
+  "externalTargets": [
+    "Zydis",
+    "Zycore"
+  ],
+  "roleDependencies": {
+    "ProjectRecords": [],
+    "BuildVerification": [],
+    "NativeMonitor": [
+      "NativeMonitor"
+    ],
+    "BinaryPreparation": [
+      "BinaryPreparation",
+      "NativeMonitor",
+      "External"
+    ],
+    "TestFixture": [
+      "TestFixture"
+    ],
+    "Verification": [
+      "NativeMonitor",
+      "BinaryPreparation",
+      "TestFixture"
+    ]
+  }
+}
